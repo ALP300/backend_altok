@@ -1,0 +1,2 @@
+# Flyway valida el checksum de las migraciones
+*.sql text eol=lf

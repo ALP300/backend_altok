@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: backend-altoke
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/salud
+    envVars:
+      - key: DATABASE_URL            # Internal Database URL de tu PostgreSQL en Render
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ALTOKE_PASSWORD_INICIAL # mínimo 8 caracteres
+        sync: false
+      - key: CORS_ORIGINS
+        value: https://frontend-alltoke.onrender.com

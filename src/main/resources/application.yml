@@ -1,0 +1,27 @@
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
+  shutdown: graceful
+
+spring:
+  application:
+    name: backend-altoke
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+  flyway:
+    # Permite arrancar tanto en una BD vacía como en una donde ya se ejecutó db_altoke.sql
+    # (las migraciones son idempotentes).
+    baseline-on-migrate: true
+    baseline-version: 0
+
+altoke:
+  # Acepta el formato de Render (postgresql://usuario:clave@host/bd) o una URL jdbc:
+  database-url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/db_altoke}
+  database-user: ${DATABASE_USER:postgres}
+  database-password: ${DATABASE_PASSWORD:}
+  # Obligatorio, mínimo 32 caracteres
+  jwt-secret: ${JWT_SECRET:}
+  jwt-horas: ${JWT_HORAS:12}
+  cors-origins: ${CORS_ORIGINS:https://frontend-alltoke.onrender.com,http://localhost:5173}
+  # Clave inicial para los usuarios semilla (sus hashes de ejemplo no corresponden a ninguna clave)
+  password-inicial: ${ALTOKE_PASSWORD_INICIAL:}
