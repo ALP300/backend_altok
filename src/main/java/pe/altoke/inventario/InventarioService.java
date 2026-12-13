@@ -1,5 +1,6 @@
 package pe.altoke.inventario;
 
+import java.time.OffsetDateTime;
 import java.util.Set;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -37,8 +38,10 @@ public class InventarioService {
         if (nuevo > Integer.MAX_VALUE) {
             throw ApiException.invalido("La cantidad es demasiado grande");
         }
-        db.sql("UPDATE productos SET stock_actual = :stock WHERE id = :id")
-                .param("stock", (int) nuevo).param("id", productoId).update();
+        // clock_timestamp() y no NOW(): NOW() es la hora en que empezó la transacción, y si esta esperó
+        // a otra venta el kardex quedaría desordenado.
+        OffsetDateTime fecha = db.sql("UPDATE productos SET stock_actual = :stock WHERE id = :id RETURNING clock_timestamp()")
+                .param("stock", (int) nuevo).param("id", productoId).query(OffsetDateTime.class).single();
         return tabla.insertar("movimientos_inventario", new Valores()
                 .con("producto_id", productoId)
                 .con("usuario_id", usuarioId)
@@ -48,6 +51,7 @@ public class InventarioService {
                 .con("cantidad", cantidad)
                 .con("stock_anterior", anterior)
                 .con("stock_nuevo", (int) nuevo)
-                .con("motivo", motivo));
+                .con("motivo", motivo)
+                .con("fecha_movimiento", fecha));
     }
 }
