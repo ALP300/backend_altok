@@ -302,6 +302,30 @@ class ApiTest {
         assertThat(conteos()).isEqualTo(antes);
     }
 
+    @Test
+    void swaggerYOpenApi() throws Exception {
+        HttpResponse<String> ui = HTTP.send(
+                HttpRequest.newBuilder(URI.create("http://localhost:" + puerto + "/swagger-ui/index.html")).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(ui.statusCode()).isEqualTo(200);
+        assertThat(ui.body()).contains("Swagger UI");
+
+        HttpResponse<String> specRes = HTTP.send(
+                HttpRequest.newBuilder(URI.create("http://localhost:" + puerto + "/v3/api-docs")).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(specRes.statusCode()).isEqualTo(200);
+        JsonNode spec = JSON.readTree(specRes.body());
+        assertThat(spec.get("info").get("title").asString()).isEqualTo("Al Toke API");
+        assertThat(spec.get("components").get("securitySchemes").has("bearerAuth")).isTrue();
+        assertThat(spec.get("paths").has("/api/auth/login")).isTrue();
+        assertThat(spec.get("paths").has("/api/productos")).isTrue();
+        // Los esquemas deben reflejar SNAKE_CASE y no exponer el parámetro @AuthenticationPrincipal
+        JsonNode productoProps = spec.get("components").get("schemas").get("ProductoDatos").get("properties");
+        assertThat(productoProps.has("categoria_id")).isTrue();
+        assertThat(productoProps.has("codigo_barras")).isTrue();
+        assertThat(spec.get("paths").get("/api/auth/me").get("get").has("parameters")).isFalse();
+    }
+
     // ---- Utilidades
 
     private List<Long> conteos() {
