@@ -1,5 +1,8 @@
 package pe.altoke.datos;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +20,7 @@ import pe.altoke.ventas.VentaService;
 
 @RestController
 @RequestMapping("/api")
+@Tag(name = "Sistema y Dashboard", description = "Estado del servicio, carga inicial e indicadores")
 public class DatosController {
     private static final int LIMITE = 1000;
 
@@ -35,6 +39,8 @@ public class DatosController {
     }
 
     @GetMapping("/salud")
+    @Operation(summary = "Verificar estado del servicio y conexión a BD")
+    @SecurityRequirements
     public Map<String, String> salud() {
         db.sql("SELECT 1").query(Integer.class).single();
         return Map.of("estado", "ok");
@@ -47,6 +53,7 @@ public class DatosController {
      */
     @GetMapping("/datos")
     @Transactional(readOnly = true)
+    @Operation(summary = "Carga consolidada de catálogos y movimientos recientes según rol")
     public Map<String, Object> datos(@AuthenticationPrincipal UsuarioActual yo) {
         boolean cajero = yo.rol().equals("CAJERO");
         boolean almacenero = yo.rol().equals("ALMACENERO");
@@ -75,6 +82,7 @@ public class DatosController {
     /** Indicadores calculados sobre todo el historial. "Hoy" es el día en Lima. */
     @GetMapping("/dashboard")
     @Transactional(readOnly = true)
+    @Operation(summary = "Indicadores generales del negocio")
     public Map<String, Object> dashboard() {
         Map<String, Object> d = new LinkedHashMap<>();
         d.put("ventas_hoy", db.sql("""

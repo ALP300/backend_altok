@@ -1,5 +1,7 @@
 package pe.altoke.inventario;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.util.List;
@@ -17,6 +19,7 @@ import pe.altoke.comun.Tabla;
 @RestController
 @RequestMapping("/api/movimientos-inventario")
 @PreAuthorize(Roles.ALMACEN)
+@Tag(name = "Inventario (Kardex)", description = "Consulta y ajustes manuales de inventario")
 public class InventarioController {
 
     public record Ajuste(
@@ -38,6 +41,7 @@ public class InventarioController {
     }
 
     @GetMapping
+    @Operation(summary = "Listar movimientos de inventario")
     public List<Map<String, Object>> listar(
             @RequestParam(name = "producto_id", required = false) Long productoId,
             @RequestParam(required = false) String tipo,
@@ -54,6 +58,7 @@ public class InventarioController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
+    @Operation(summary = "Registrar ajuste manual de inventario")
     public Map<String, Object> ajustar(@Valid @RequestBody Ajuste d, @AuthenticationPrincipal UsuarioActual yo) {
         long id = inventario.mover(d.productoId(), yo.id(), d.tipo(), d.cantidad(), d.motivo(), null, null);
         return tabla.obtener("movimientos_inventario", id);

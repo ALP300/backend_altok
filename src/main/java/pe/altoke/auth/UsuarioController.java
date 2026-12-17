@@ -1,5 +1,7 @@
 package pe.altoke.auth;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.util.List;
@@ -17,6 +19,7 @@ import pe.altoke.comun.Valores;
 @RestController
 @RequestMapping("/api/usuarios")
 @PreAuthorize(Roles.ADMIN)
+@Tag(name = "Usuarios", description = "Gestión de usuarios (solo ADMIN)")
 public class UsuarioController {
 
     public record UsuarioDatos(
@@ -41,12 +44,14 @@ public class UsuarioController {
     }
 
     @GetMapping
+    @Operation(summary = "Listar usuarios")
     public List<Map<String, Object>> listar() {
         return usuarios.listar();
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Crear usuario")
     public Map<String, Object> crear(@Valid @RequestBody UsuarioDatos d) {
         if (d.password() == null) {
             throw ApiException.invalido("password: es obligatoria para crear un usuario (mínimo 8 caracteres)");
@@ -56,6 +61,7 @@ public class UsuarioController {
 
     /** Si se envía password, también la restablece. */
     @PutMapping("/{id}")
+    @Operation(summary = "Actualizar usuario", description = "Si se envía password, también la restablece.")
     public Map<String, Object> editar(@PathVariable long id, @Valid @RequestBody UsuarioDatos d,
                                       @AuthenticationPrincipal UsuarioActual yo) {
         if (id == yo.id()) {
@@ -69,6 +75,7 @@ public class UsuarioController {
     }
 
     @PatchMapping("/{id}/activo")
+    @Operation(summary = "Activar o desactivar usuario")
     public Map<String, Object> alternar(@PathVariable long id, @AuthenticationPrincipal UsuarioActual yo) {
         if (id == yo.id()) {
             throw ApiException.invalido("No puedes desactivar tu propio usuario");

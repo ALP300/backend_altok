@@ -1,5 +1,7 @@
 package pe.altoke.catalogo;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
@@ -20,6 +22,7 @@ import pe.altoke.inventario.InventarioService;
 
 @RestController
 @RequestMapping("/api/productos")
+@Tag(name = "Productos", description = "Catálogo de productos y lectura por código de barras")
 public class ProductoController {
 
     public record ProductoDatos(
@@ -66,12 +69,14 @@ public class ProductoController {
     }
 
     @GetMapping
+    @Operation(summary = "Listar productos")
     public List<Map<String, Object>> listar() {
         return tabla.listar("productos");
     }
 
     /** Para el lector de códigos de barras. */
     @GetMapping("/codigo/{codigo}")
+    @Operation(summary = "Buscar producto activo por código de barras")
     public Map<String, Object> porCodigo(@PathVariable String codigo) {
         return db.sql("SELECT * FROM productos WHERE codigo_barras = :c AND activo").param("c", codigo.trim())
                 .query().listOfRows().stream().findFirst()
@@ -82,6 +87,7 @@ public class ProductoController {
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize(Roles.ALMACEN)
     @Transactional
+    @Operation(summary = "Crear producto")
     public Map<String, Object> crear(@Valid @RequestBody ProductoDatos d, @AuthenticationPrincipal UsuarioActual yo) {
         long id = tabla.insertar("productos", d.valores());
         if (d.stockActual() != null && d.stockActual() > 0) {
@@ -94,6 +100,7 @@ public class ProductoController {
     @PutMapping("/{id}")
     @PreAuthorize(Roles.ALMACEN)
     @Transactional
+    @Operation(summary = "Actualizar producto", description = "Si stock_actual difiere del actual, registra el ajuste en el kardex.")
     public Map<String, Object> editar(@PathVariable long id, @Valid @RequestBody ProductoDatos d,
                                       @AuthenticationPrincipal UsuarioActual yo) {
         tabla.actualizar("productos", id, d.valores()); // deja la fila bloqueada hasta el commit
@@ -109,6 +116,7 @@ public class ProductoController {
 
     @PatchMapping("/{id}/activo")
     @PreAuthorize(Roles.ALMACEN)
+    @Operation(summary = "Activar o desactivar producto")
     public Map<String, Object> alternar(@PathVariable long id) {
         return tabla.alternarActivo("productos", id);
     }

@@ -1,5 +1,7 @@
 package pe.altoke.caja;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
@@ -20,6 +22,7 @@ import pe.altoke.comun.Tabla;
 @RestController
 @RequestMapping("/api/turnos-caja")
 @PreAuthorize(Roles.CAJA)
+@Tag(name = "Turnos de caja", description = "Apertura, consulta y cierre de turnos de caja")
 public class TurnoController {
 
     public record Apertura(@NotNull Long cajaId, @NotNull @DecimalMin("0") @Digits(integer = 10, fraction = 2) BigDecimal montoInicial) {
@@ -38,6 +41,7 @@ public class TurnoController {
 
     /** Administración y supervisión ven todos los turnos; el cajero, solo los suyos. */
     @GetMapping
+    @Operation(summary = "Listar turnos de caja")
     public List<Map<String, Object>> listar(@AuthenticationPrincipal UsuarioActual yo) {
         return db.sql("SELECT * FROM turnos_caja WHERE :todos OR usuario_id = :yo ORDER BY fecha_apertura DESC")
                 .param("todos", yo.esJefe()).param("yo", yo.id()).query().listOfRows();
@@ -45,6 +49,7 @@ public class TurnoController {
 
     /** Turno abierto del usuario, o 204 si no tiene. */
     @GetMapping("/abierto")
+    @Operation(summary = "Obtener turno abierto del usuario actual")
     public ResponseEntity<Map<String, Object>> abierto(@AuthenticationPrincipal UsuarioActual yo) {
         return db.sql("SELECT * FROM turnos_caja WHERE usuario_id = :yo AND estado = 'ABIERTO'")
                 .param("yo", yo.id()).query().listOfRows().stream().findFirst()
@@ -55,6 +60,7 @@ public class TurnoController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
+    @Operation(summary = "Abrir un turno de caja")
     public Map<String, Object> abrir(@Valid @RequestBody Apertura d, @AuthenticationPrincipal UsuarioActual yo) {
         if (!Boolean.TRUE.equals(tabla.obtener("cajas", d.cajaId()).get("activo"))) {
             throw ApiException.conflicto("Esa caja está desactivada");
@@ -68,6 +74,7 @@ public class TurnoController {
 
     @PostMapping("/{id}/cerrar")
     @Transactional
+    @Operation(summary = "Cerrar un turno de caja")
     public Map<String, Object> cerrar(@PathVariable long id, @Valid @RequestBody Cierre d, @AuthenticationPrincipal UsuarioActual yo) {
         Map<String, Object> turno = tabla.bloquear("turnos_caja", id);
         if (!yo.esJefe() && !turno.get("usuario_id").equals(yo.id())) {

@@ -1,5 +1,8 @@
 package pe.altoke.auth;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -21,6 +24,7 @@ import pe.altoke.config.AltokeProperties;
 
 @RestController
 @RequestMapping("/api/auth")
+@Tag(name = "Autenticación", description = "Inicio de sesión, perfil actual y cambio de contraseña")
 public class AuthController {
 
     public record Login(@NotBlank String username, @NotBlank @Size(max = 72) String password) {
@@ -44,6 +48,8 @@ public class AuthController {
     }
 
     @PostMapping("/login")
+    @Operation(summary = "Iniciar sesión y obtener token JWT")
+    @SecurityRequirements
     public Map<String, Object> login(@Valid @RequestBody Login datos) {
         var credencial = usuarios.credencial(datos.username().trim());
         // Se compara siempre contra un hash para que el tiempo de respuesta no revele qué usuarios existen
@@ -65,12 +71,14 @@ public class AuthController {
     }
 
     @GetMapping("/me")
+    @Operation(summary = "Obtener perfil del usuario autenticado")
     public Map<String, Object> yo(@AuthenticationPrincipal UsuarioActual yo) {
         return usuarios.obtener(yo.id());
     }
 
     @PutMapping("/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Cambiar la contraseña del usuario autenticado")
     public void cambiarPassword(@AuthenticationPrincipal UsuarioActual yo, @Valid @RequestBody CambioPassword datos) {
         String hash = usuarios.credencial(yo.username()).orElseThrow().passwordHash();
         if (!encoder.matches(datos.actual(), hash)) {
