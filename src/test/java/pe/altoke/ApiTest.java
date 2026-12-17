@@ -274,6 +274,12 @@ class ApiTest {
         assertThat(como("admin.altoke", "POST", "/usuarios", datos).mensaje()).contains("password");
         datos.put("password", CLAVE);
         long id = como("admin.altoke", "POST", "/usuarios", datos).json().get("id").asLong();
+        Respuesta detalle = como("admin.altoke", "GET", "/usuarios/" + id, null);
+        assertThat(detalle.status()).isEqualTo(200);
+        assertThat(detalle.json().get("username").asString()).isEqualTo(nombre);
+        assertThat(detalle.json().toString()).doesNotContain("password");
+        assertThat(como("admin.altoke", "GET", "/usuarios/999999", null).status()).isEqualTo(404);
+        assertThat(como("cajero1", "GET", "/usuarios/" + id, null).status()).isEqualTo(403);
         assertThat(como(nombre, "GET", "/auth/me", null).status()).isEqualTo(200);
         assertThat(como("admin.altoke", "PATCH", "/usuarios/" + id + "/activo", null).status()).isEqualTo(200);
         assertThat(como(nombre, "GET", "/auth/me", null).status()).isEqualTo(401);

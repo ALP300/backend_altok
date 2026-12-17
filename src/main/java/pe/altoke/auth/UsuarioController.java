@@ -49,6 +49,12 @@ public class UsuarioController {
         return usuarios.listar();
     }
 
+    @GetMapping("/{id}")
+    @Operation(summary = "Obtener usuario por ID")
+    public Map<String, Object> obtener(@PathVariable long id) {
+        return usuarios.obtener(id);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Crear usuario")
