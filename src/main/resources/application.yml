@@ -6,6 +6,9 @@ server:
 spring:
   application:
     name: backend-altoke
+  config:
+    # Carga .env en local si existe (en Docker/Render no existe y se ignora)
+    import: optional:file:.env[.properties]
   jackson:
     property-naming-strategy: SNAKE_CASE
   flyway:
